@@ -3,15 +3,10 @@ from tkinter import messagebox
 import chess
 
 # ============================================================
-# PYTHON CHESS GAME — PART 1
-# Member 1: GUI + CHESSBOARD
-#
-# NEXT MEMBER / PART 2 INSTRUCTIONS:
-# Replace this complete main.py with Part 2.
-# Keep this same project folder and filename.
-# Add piece selection, legal destination highlighting,
-# legal move execution, and automatic turn switching.
-# Do not remove the existing board layout or starting position.
+# PYTHON CHESS GAME - PART 2
+# Member 2: PIECE SELECTION + MOVES
+# Includes all previous parts.
+# NEXT: Add check, checkmate, stalemate and insufficient material status.
 # ============================================================
 
 class ChessGame:
@@ -24,6 +19,7 @@ class ChessGame:
 
         self.board = chess.Board()
         self.buttons = []
+        self.selected = None  # square chosen by the player
 
         tk.Label(
             root, text="PYTHON CHESS",
@@ -64,20 +60,39 @@ class ChessGame:
         self.render_board()
 
     def on_square_click(self, row, col):
-        # Part 1 only displays the chessboard.
-        pass
+        square = chess.square(col, 7 - row)
+        moves = [m for m in self.board.legal_moves
+                 if m.from_square == self.selected and m.to_square == square]
+        if moves:
+            move = moves[0]  # promotion: the first legal move is a queen
+            self.board.push(move)  # this also switches the turn
+            self.selected = None
+        else:
+            piece = self.board.piece_at(square)
+            own = piece is not None and piece.color == self.board.turn
+            self.selected = square if own else None
+        self.render_board()
 
     def render_board(self):
+        targets = {m.to_square for m in self.board.legal_moves
+                   if m.from_square == self.selected}
         for row in range(8):
             for col in range(8):
                 square = chess.square(col, 7 - row)
                 piece = self.board.piece_at(square)
                 symbol = piece.unicode_symbol() if piece else ""
                 color = "#EEEED2" if (row + col) % 2 == 0 else "#769656"
+                if square in targets:
+                    color = "#E67E73" if piece else "#85C1E9"
+                if square == self.selected:
+                    color = "#F7EC59"
                 self.buttons[row][col].config(text=symbol, bg=color)
+        turn = "White" if self.board.turn == chess.WHITE else "Black"
+        self.status.config(text=f"{turn} to move")
 
 
 if __name__ == "__main__":
     window = tk.Tk()
     app = ChessGame(window)
     window.mainloop()
+
